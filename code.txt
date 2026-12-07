@@ -1,0 +1,42 @@
+(function solveAllQuestions() {
+    let countChoice = 0, countFill = 0, countReadonly = 0;
+    // 模块 1：处理【选择题 / 判断题】
+   document.querySelectorAll('li[data-solution]').forEach(li => {
+        if (!li.dataset.markedChoice) {
+            li.insertAdjacentHTML('beforeend', ' <span style="color: red; font-weight: bold;">👈 (正确答案)</span>');
+            li.dataset.markedChoice = "true"; // 打上标记
+            countChoice++;
+        }
+    });
+     // 模块 2：处理【填空题 / 简答题】
+    document.querySelectorAll('input[data-solution], textarea[data-solution]').forEach(el => {
+        if (el.dataset.solved) return;
+        // 1. 提取答案：优先从 result 标签取，没有则取 data-solution 属性
+        let res = el.closest('[data-controltype]')?.querySelector('[data-itemtype="result"]');
+        let ans = (res && res.innerText.trim() !== "") ? res.innerText.replace(/\s+/g, ' ').trim() : el.getAttribute('data-solution');
+        if (!ans) return;
+        // 2. 处理多选答案：如果有斜杠，只取第一个
+        if (ans.includes('/')) {
+            ans = ans.split('/')[0].trim();
+        }
+        // 3. 分类处理：判断是否为锁死的只读框
+        if (el.hasAttribute('readonly') || el.hasAttribute('data-alwaysreadonly') || el.readOnly) {
+            // 【类型2：只读框】 -> 绕过输入框，在题目后面直接追加红字
+            let container = el.closest('[data-controltype="filling"], [data-controltype="fillinglong"]');
+            if (container) {
+                container.insertAdjacentHTML('afterend', ` <span style="color: #d9534f; font-weight: bold; background-color: #fff3cd; padding: 2px 6px; border-radius: 4px; font-size: 14px; display: inline-block; margin: 4px 0;">【${ans}】</span>`);
+                countReadonly++;
+            }
+        } else {
+            // 【类型1：普通填空】 -> 直接填入框内，加黄底，触发网页事件防清空
+            el.value = ans;
+            el.style.backgroundColor = '#fff3cd';
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+            el.dispatchEvent(new Event('change', { bubbles: true }));
+            countFill++;
+        }
+
+        el.dataset.solved = "true";
+    });
+   console.log(`✅ 全题型处理完毕！\n👉 选择题/判断题标注: ${countChoice} 处\n👉 普通填空直接填入: ${countFill} 处\n👉 只读框题后显示: ${countReadonly} 处`);
+})();
